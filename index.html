@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classboard</title>
+<meta name="claude:search" content="Classboard is a note-taking web app for school. You add classes with an emoji, create notes inside each class, and every note opens as an endless board where you can type text boxes, add sticky notes and draw with a pen. It has a welcome page with a custom nickname greeting, a settings page with dark mode, and a clean minimal look like Notion or Apple Freeform.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap">
+<style>
+/* VOICE: calm, tidy study tool; nothing in the way of the notes.
+   IDEA: a classroom whiteboard you carry around — dot-grid boards per class.
+   PICTURE: the board itself; on the welcome page, a small cluster of sticky notes.
+   COLOUR and TYPE: white ground, near-black ink, one marker blue; sticky yellows. Inter Tight titles, Inter body.
+   LAYOUT: top bar; classes sidebar + notes grid; full-screen board with floating toolbars. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#161719);--soft:light-dark(#f5f5f3,#1e1f22);--line:light-dark(#e4e3df,#2f3135);
+--ink:light-dark(#1d1d1f,#ececec);--mute:light-dark(#6a6a70,#9c9ca4);--accent:light-dark(#2f6fed,#79a2ff);
+--accent-ink:light-dark(#ffffff,#0e1320);--dot:light-dark(#d6d5d0,#35373c);--card:light-dark(#ffffff,#1b1c1f);
+--shadow:0 1px 2px rgb(0 0 0/.06),0 6px 20px rgb(0 0 0/.08);--danger:light-dark(#c8322b,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px}
+button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{padding:0 16px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.btn:hover{background:var(--soft)}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.primary:hover{background:var(--accent);filter:brightness(1.08)}
+.danger{color:var(--danger)}
+input[type=text],input[type=search]{font-size:16px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{height:60px;display:flex;align-items:center;gap:8px;padding:0 max(3vw,12px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;font-size:19px;margin-right:auto}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.nav{display:flex;gap:2px}
+.nav button{padding:0 12px;color:var(--mute);font-weight:500}
+.nav button[aria-current=page]{color:var(--ink);background:var(--soft)}
+</style>
+<header class="top" id="top">
+  <div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5 6h6M5 9h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>Classboard</div>
+  <nav class="nav">
+    <button data-go="welcome">Home</button>
+    <button data-go="classes">Classes</button>
+    <button data-go="settings">Settings</button>
+  </nav>
+</header>
+
+<style>
+.welcome{max-width:1100px;margin:0 auto;padding:clamp(32px,7vw,96px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.welcome h1{font-size:clamp(36px,6vw,56px)}
+.welcome .sub{color:var(--mute);font-size:17px;margin:16px 0 28px;max-width:46ch}
+.welcome .acts{display:flex;gap:10px;flex-wrap:wrap}
+.welcome .acts button{padding:0 22px;height:50px}
+.hero{width:100%;height:auto;max-height:360px}
+@media(max-width:700px){.welcome{grid-template-columns:minmax(0,1fr);gap:8px}.hero{order:-1;max-height:220px}}
+</style>
+<section id="v-welcome" class="welcome">
+  <div>
+    <h1 id="greet">Hey there, Academic Warrior</h1>
+    <p class="sub" id="wsub">Your classes, notes and sketches, all on boards you can draw and type on.</p>
+    <div class="acts">
+      <button class="btn primary" data-go="classes">Open my classes</button>
+      <button class="btn" data-go="settings">Set my nickname</button>
+    </div>
+  </div>
+  <svg class="hero" viewBox="0 0 420 340" role="img" aria-label="Sticky notes and a pencil sketch on a dotted board">
+    <defs><pattern id="dp" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="var(--dot)"/></pattern></defs>
+    <rect x="6" y="6" width="408" height="328" rx="22" fill="var(--soft)"/>
+    <rect x="6" y="6" width="408" height="328" rx="22" fill="url(#dp)"/>
+    <g transform="rotate(-6 120 120)"><rect x="54" y="62" width="138" height="122" rx="6" fill="#000" opacity=".08" transform="translate(4 6)"/><rect x="54" y="62" width="138" height="122" rx="6" fill="#ffe27a"/><rect x="54" y="62" width="138" height="18" rx="6" fill="#f5d35a"/><text x="70" y="112" font-family="Inter" font-size="15" font-weight="600" fill="#2a2a2a">Bio test</text><text x="70" y="134" font-family="Inter" font-size="13" fill="#4a4a4a">Friday — ch. 4</text></g>
+    <g transform="rotate(5 300 110)"><rect x="232" y="50" width="130" height="114" rx="6" fill="#000" opacity=".08" transform="translate(4 6)"/><rect x="232" y="50" width="130" height="114" rx="6" fill="#bfdcff"/><rect x="232" y="50" width="130" height="18" rx="6" fill="#a6cdfa"/><text x="248" y="100" font-family="Inter" font-size="15" font-weight="600" fill="#2a2a2a">Mitochondria</text><text x="248" y="122" font-family="Inter" font-size="13" fill="#4a4a4a">= powerhouse</text></g>
+    <g transform="rotate(-2 290 260)"><rect x="210" y="208" width="150" height="88" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="226" y="240" font-family="Inter" font-size="13" font-weight="600" fill="var(--ink)">Essay outline</text><path d="M226 258h96M226 274h70" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"/></g>
+    <path d="M60 262c18-30 48-34 62-12s34 26 52-6" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="98" cy="226" r="7" fill="none" stroke="var(--accent)" stroke-width="3"/>
+  </svg>
+</section>
+
+<style>
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100dvh - 60px)}
+.side{border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;background:var(--soft)}
+.side h3{font-size:13px;color:var(--mute);font-family:Inter;font-weight:600;padding:4px 10px 8px}
+.cls{display:flex;align-items:center;gap:10px;padding:0 10px;text-align:left;width:100%}
+.cls:hover{background:light-dark(#ebeae6,#26282c)}
+.cls.on{background:var(--card);box-shadow:var(--shadow);font-weight:600}
+.cls .em{font-size:20px;width:26px;text-align:center}
+.cls .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls .ct{color:var(--mute);font-size:13px}
+.add{color:var(--accent);font-weight:600;padding:0 10px;text-align:left;margin-top:6px}
+.pane{padding:clamp(20px,3vw,40px) max(3vw,16px)}
+.phead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.phead .big{font-size:40px;line-height:1}
+.phead h2{font-size:clamp(26px,4vw,36px);flex:1 1 160px;overflow-wrap:anywhere}
+.ptools{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.ptools input{flex:1 1 220px;max-width:420px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;transition:box-shadow .15s}
+.card:hover{box-shadow:var(--shadow)}
+.card .open{display:block;width:100%;text-align:left;padding:0;border-radius:0}
+.thumb{height:96px;background:var(--soft) radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/16px 16px;display:flex;gap:8px;padding:16px;align-items:flex-start}
+.thumb i{display:block;width:44px;height:38px;border-radius:4px}
+.card .meta{padding:12px 14px 14px}
+.card .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .p{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .del{position:absolute;top:6px;right:6px;width:36px;min-height:36px;background:var(--card);opacity:0;color:var(--mute)}
+.card:hover .del,.card .del:focus-visible{opacity:1}
+.empty{display:grid;place-items:center;text-align:center;padding:60px 20px;gap:10px;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:28px}
+.empty .big{font-size:52px}
+.back{display:none;color:var(--accent);font-weight:600;padding:0 6px}
+.layout.none{grid-template-columns:minmax(0,1fr)}.layout.none .side{display:none}
+@media(max-width:700px){
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .side{border-right:0;background:var(--bg)}
+ .layout:not(.picked) .pane{display:none}
+ .layout.picked .side{display:none}
+ .back{display:inline-flex;align-items:center;flex-basis:100%;min-height:36px}
+ .card .del{opacity:1}
+}
+</style>
+<section id="v-classes" hidden>
+  <div class="layout" id="layout">
+    <aside class="side">
+      <h3>Your classes</h3>
+      <div id="clist"></div>
+      <button class="add" id="addClass">+ Add class</button>
+    </aside>
+    <div class="pane" id="pane"></div>
+  </div>
+</section>
+
+<style>
+.settings{max-width:620px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+.settings h1{font-size:clamp(32px,5vw,44px);margin-bottom:28px}
+.row{padding:22px 0;border-top:1px solid var(--line)}
+.row h3{font-size:18px;margin-bottom:4px}
+.row p{color:var(--mute);margin:0 0 12px;font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--soft)}
+.seg button{padding:0 16px;min-height:40px}
+.seg button.on{background:var(--card);box-shadow:var(--shadow);font-weight:600}
+.preview{margin-top:10px;font-size:14px;color:var(--mute)}
+.preview b{color:var(--ink)}
+</style>
+<section id="v-settings" class="settings" hidden>
+  <h1>Settings</h1>
+  <div class="row">
+    <h3>Nickname</h3>
+    <p>Shown on your welcome page. Leave it blank to be an Academic Warrior.</p>
+    <input type="text" id="nick" maxlength="30" placeholder="Academic Warrior" autocomplete="off">
+    <div class="preview">Preview: <b id="nickPrev">Hey there, Academic Warrior</b></div>
+  </div>
+  <div class="row">
+    <h3>Appearance</h3>
+    <p>Dark mode is easier on the eyes at night.</p>
+    <div class="seg" id="themeSeg">
+      <button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button>
+    </div>
+  </div>
+  <div class="row">
+    <h3>Your data</h3>
+    <p>Notes save automatically in this browser, on this device.</p>
+    <button class="btn danger" id="wipe">Delete all classes and notes</button>
+  </div>
+</section>
+
+<style>
+.ed{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.ebar{display:flex;align-items:center;gap:6px;padding:8px max(2vw,8px);border-bottom:1px solid var(--line);background:var(--bg);z-index:2}
+.ebar .title{flex:1;border:0;background:transparent;font:600 18px "Inter Tight",Inter;height:44px;padding:0 8px;border-radius:8px}
+.ebar .title:hover{background:var(--soft)}
+.ebar .cl{color:var(--mute);font-size:14px;white-space:nowrap}
+.ib{width:44px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--soft)}
+.ib:disabled{opacity:.35;cursor:default}
+.zl{font-size:13px;color:var(--mute);width:48px;text-align:center}
+.vp{position:relative;flex:1;overflow:hidden;touch-action:none;background:var(--bg) radial-gradient(var(--dot) 1.3px,transparent 1.4px);cursor:grab}
+.vp.panning{cursor:grabbing}
+.vp.pen,.vp.erase{cursor:crosshair}.vp.text,.vp.sticky{cursor:copy}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.item{position:absolute;border-radius:10px}
+.vp.pen .item,.vp.erase .item{pointer-events:none}
+.item .grip{height:22px;display:flex;align-items:center;justify-content:space-between;cursor:move;opacity:0;padding-left:8px;border-radius:10px 10px 0 0;touch-action:none}
+.item:hover .grip,.item:focus-within .grip{opacity:1}
+.item .dots{width:22px;height:6px;background:radial-gradient(currentColor 1.2px,transparent 1.4px) 0 0/6px 6px;opacity:.45}
+.item .x{min-height:22px;width:26px;line-height:1;font-size:18px;opacity:.6}
+.item .x:hover{opacity:1}
+.item .body{padding:2px 12px 12px;min-height:40px;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;font-size:16px}
+.item .body:empty::before{content:attr(data-ph);opacity:.45}
+.item.text{border:1px dashed transparent}
+.item.text:hover,.item.text:focus-within{border-color:var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.item.sticky{color:#202020;box-shadow:0 2px 3px rgb(0 0 0/.08),0 10px 24px rgb(0 0 0/.12);border-radius:4px}
+.item.sticky .grip{opacity:1;background:rgb(0 0 0/.06);border-radius:4px 4px 0 0}
+.item.sticky .body{min-height:120px;font-size:17px;padding-top:8px}
+.hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);pointer-events:none;width:min(90%,380px)}
+.hint b{display:block;color:var(--ink);font:600 22px "Inter Tight";margin-bottom:6px}
+.tb{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 16px);z-index:3}
+.tools,.opts{display:flex;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow-x:auto;max-width:100%}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:58px;padding:4px 8px;font-size:12px;color:var(--mute)}
+.tools button.on{background:var(--accent);color:var(--accent-ink)}
+.tools button:not(.on):hover{background:var(--soft)}
+.opts button{width:40px;min-height:40px;display:grid;place-items:center;flex:none}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--line)}
+.opts button.on .sw{outline:2px solid var(--accent);outline-offset:2px}
+.sz{border-radius:50%;background:var(--ink)}
+.opts button.on{background:var(--soft)}
+.sep{width:1px;background:var(--line);margin:4px 2px;flex:none}
+@media(max-width:600px){.ebar .cl{display:none}.zl{display:none}.tools button{min-width:52px}}
+</style>
+<section id="v-editor" class="ed" hidden>
+  <div class="ebar">
+    <button class="ib" id="edBack" aria-label="Back to notes"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4l-6 6 6 6"/></svg></button>
+    <span class="cl" id="edClass"></span>
+    <input class="title" id="edTitle" type="text" placeholder="Untitled note" maxlength="80">
+    <button class="ib" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 5L3 9l4 4"/><path d="M3 9h9a5 5 0 010 10h-2"/></svg></button>
+    <button class="ib" id="zout" aria-label="Zoom out">−</button>
+    <button class="zl" id="zlab" title="Reset zoom">100%</button>
+    <button class="ib" id="zin" aria-label="Zoom in">+</button>
+  </div>
+  <div class="vp" id="vp">
+    <div class="world" id="world"><svg class="ink" id="ink"></svg><div id="items"></div></div>
+    <div class="hint" id="hint"><b>Your board is ready</b>Pick Text, Sticky or Pen below, then tap the board. Drag with Move to look around. Pinch or Ctrl + scroll to zoom.</div>
+    <div class="tb">
+      <div class="opts" id="opts"></div>
+      <div class="tools" id="tools"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.35);display:grid;place-items:center;padding:16px}
+.box{background:var(--card);border-radius:18px;box-shadow:0 20px 60px rgb(0 0 0/.25);width:min(440px,100%);padding:24px;display:flex;flex-direction:column;gap:14px}
+.box h2{font-size:22px}
+.box p{margin:0;color:var(--mute)}
+.emojis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.emojis button{font-size:22px;min-height:42px;padding:0}
+.emojis button:hover{background:var(--soft)}
+.emojis button.on{background:color-mix(in srgb,var(--accent) 18%,transparent);outline:2px solid var(--accent)}
+.bact{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:420px){.emojis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+<div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='classboard.v1';
+const EMO=['📐','➗','🧮','🧬','🧪','🔬','🌍','📖','✍️','📚','🏛️','🗺️','💻','🎨','🎵','🏀','💬','🧠','💡','📝','⭐','🔭','⚖️','🗂️'];
+const PENS=['ink','#2f6fed','#e0412f','#1e9e5a','#f08c00','#8e44ec'];
+const SIZES=[2,4,8];
+const STICKY=['#ffe27a','#ffc2d1','#bfdcff','#c4edc0'];
+const def=()=>({nick:'',theme:'auto',classes:[],notes:[]});
+let S=def();
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(def(),JSON.parse(r))}catch(e){}
+let saveT,dirty=false;
+const flush=()=>{if(!dirty)return;dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,200)};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+function h(t,p,...c){const e=document.createElement(t);for(const k in p||{}){const v=p[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const x of c.flat())if(x!=null)e.append(x.nodeType?x:document.createTextNode(String(x)));return e}
+const fmt=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const greeting=()=>'Hey there, '+(S.nick||'Academic Warrior');
+
+/* theme */
+const root=document.documentElement,hostTheme=root.dataset.theme;
+function applyTheme(){if(S.theme==='auto'){if(hostTheme)root.dataset.theme=hostTheme;else delete root.dataset.theme}else root.dataset.theme=S.theme;
+ document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.theme))}
+
+/* views */
+let view='welcome',selClass=null,q='';
+function go(v){view=v;['welcome','classes','settings'].forEach(n=>$('#v-'+n).hidden=n!==v);
+ document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(v==='welcome')renderWelcome();if(v==='classes')renderClasses();if(v==='settings')renderSettings();window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+
+function renderWelcome(){$('#greet').textContent=greeting();
+ const n=S.notes.length,c=S.classes.length;
+ $('#wsub').textContent=c?`You have ${c} ${c===1?'class':'classes'} and ${n} ${n===1?'note':'notes'}. Pick up where you left off.`:'Your classes, notes and sketches, all on boards you can draw and type on. Start by adding your first class.'}
+
+/* modal */
+function modal(nodes){const m=$('#modal');$('#mbox').replaceChildren(...nodes);m.hidden=false;setTimeout(()=>{const f=$('#mbox').querySelector('input,.primary');f&&f.focus()},30)}
+const closeModal=()=>{$('#modal').hidden=true};
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+function ask(title,msg,ok,cb){modal([h('h2',{text:title}),h('p',{text:msg}),h('div',{class:'bact'},h('button',{class:'btn',onclick:closeModal},'Cancel'),h('button',{class:'btn primary',style:'background:var(--danger)',onclick:()=>{closeModal();cb()}},ok))])}
+function classDialog(c){let em=c?c.emoji:'📐';
+ const inp=h('input',{type:'text',maxlength:40,placeholder:'e.g. Biology',value:c?c.name:''});
+ const grid=h('div',{class:'emojis'},EMO.map(x=>h('button',{type:'button',class:x===em?'on':null,'aria-label':'Emoji '+x,onclick:()=>{em=x;grid.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===x))}},x)));
+ const f=h('form',{style:'display:contents',onsubmit:e=>{e.preventDefault();const name=inp.value.trim();if(!name){inp.focus();return}
+   if(c){c.name=name;c.emoji=em}else{const n={id:uid(),name,emoji:em,created:Date.now()};S.classes.push(n);selClass=n.id}
+   save();closeModal();renderClasses()}},
+  h('h2',{text:c?'Edit class':'Add a class'}),h('label',{style:'font-weight:500;font-size:14px'},'Class name'),inp,h('label',{style:'font-weight:500;font-size:14px'},'Pick an emoji'),grid,
+  h('div',{class:'bact'},h('button',{type:'button',class:'btn',onclick:closeModal},'Cancel'),h('button',{type:'submit',class:'btn primary'},c?'Save':'Add class')));
+ modal([f])}
+$('#addClass').onclick=()=>classDialog();
+
+/* classes + notes */
+const mq=matchMedia('(max-width:700px)');
+const preview=n=>{const t=(n.items.find(i=>i.text&&i.text.trim())||{}).text;return t?t.trim().split('\n')[0]:n.strokes.length?'Drawing':'Empty note'};
+function renderClasses(){
+ const L=$('#layout'),pane=$('#pane');
+ if(selClass&&!S.classes.some(c=>c.id===selClass))selClass=null;
+ if(!selClass&&!mq.matches&&S.classes[0])selClass=S.classes[0].id;
+ L.classList.toggle('none',!S.classes.length);L.classList.toggle('picked',!!selClass);
+ $('#clist').replaceChildren(...S.classes.map(c=>h('button',{class:'cls'+(c.id===selClass?' on':''),onclick:()=>{selClass=c.id;q='';renderClasses()}},
+  h('span',{class:'em',text:c.emoji}),h('span',{class:'nm',text:c.name}),h('span',{class:'ct',text:String(S.notes.filter(n=>n.classId===c.id).length)}))));
+ if(!S.classes.length){pane.replaceChildren(h('div',{class:'empty'},h('div',{class:'big'},'📚'),h('h2',{text:'No classes yet'}),h('p',{text:'Add your classes, then fill each one with notes.'}),h('button',{class:'btn primary',style:'margin-top:8px;padding:0 22px',onclick:()=>classDialog()},'+ Add your first class')));return}
+ const c=S.classes.find(x=>x.id===selClass);if(!c){pane.replaceChildren();return}
+ const all=S.notes.filter(n=>n.classId===c.id).sort((a,b)=>b.updated-a.updated);
+ const search=h('input',{type:'search',placeholder:'Search notes in '+c.name,value:q,'aria-label':'Search notes'});
+ search.addEventListener('input',()=>{q=search.value;drawGrid()});
+ const grid=h('div',{class:'grid'});
+ function drawGrid(){const ql=q.toLowerCase();const ls=ql?all.filter(n=>(n.title+' '+n.items.map(i=>i.text).join(' ')).toLowerCase().includes(ql)):all;
+  grid.replaceChildren(...(ls.length?ls.map(n=>h('div',{class:'card'},
+   h('button',{class:'open',onclick:()=>openNote(n.id)},
+    h('div',{class:'thumb'},n.items.slice(0,3).map(i=>h('i',{style:'background:'+(i.type==='sticky'?i.color:'var(--line)')})),n.strokes.length?h('i',{style:'background:none;border-bottom:3px solid var(--accent);border-radius:0 0 22px 22px;height:22px'}):null),
+    h('div',{class:'meta'},h('div',{class:'t',text:n.title||'Untitled note'}),h('div',{class:'p',text:fmt(n.updated)+' · '+preview(n)}))),
+   h('button',{class:'del','aria-label':'Delete note',onclick:()=>ask('Delete this note?',`"${n.title||'Untitled note'}" will be gone for good.`,'Delete',()=>{S.notes=S.notes.filter(x=>x!==n);save();renderClasses()})},'✕'))):
+   [h('div',{class:'empty',style:'grid-column:1/-1'},h('div',{class:'big'},q?'🔍':c.emoji),h('h2',{text:q?'No matches':'No notes yet'}),h('p',{text:q?'Try a different word.':'Make your first note for '+c.name+'.'}))]))}
+ drawGrid();
+ pane.replaceChildren(
+  h('div',{class:'phead'},h('button',{class:'back',onclick:()=>{selClass=null;renderClasses()}},'← Classes'),h('span',{class:'big',text:c.emoji}),h('h2',{text:c.name}),
+   h('button',{class:'btn',onclick:()=>classDialog(c)},'Edit'),
+   h('button',{class:'btn danger',onclick:()=>ask('Delete '+c.name+'?',`This deletes the class and its ${all.length} ${all.length===1?'note':'notes'}.`,'Delete class',()=>{S.notes=S.notes.filter(n=>n.classId!==c.id);S.classes=S.classes.filter(x=>x!==c);selClass=null;save();renderClasses()})},'Delete')),
+  h('div',{class:'ptools'},search,h('button',{class:'btn primary',onclick:newNote},'+ New note')),grid)}
+mq.addEventListener('change',()=>{if(view==='classes')renderClasses()});
+function newNote(){const n={id:uid(),classId:selClass,title:'',created:Date.now(),updated:Date.now(),items:[],strokes:[],view:{x:60,y:40,z:1}};S.notes.push(n);save();openNote(n.id,true)}
+
+/* settings */
+function renderSettings(){$('#nick').value=S.nick;$('#nickPrev').textContent=greeting();applyTheme()}
+$('#nick').addEventListener('input',e=>{S.nick=e.target.value.trim().slice(0,30);$('#nickPrev').textContent=greeting();save()});
+$('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.t;applyTheme();save()});
+$('#wipe').onclick=()=>ask('Delete everything?','All classes and notes on this device will be erased. Your nickname and theme stay.','Delete all',()=>{S.classes=[];S.notes=[];selClass=null;save()});
+
+/* ---------- board editor ---------- */
+const vp=$('#vp'),world=$('#world'),ink=$('#ink'),itemsEl=$('#items');
+const NS='http://www.w3.org/2000/svg';
+let note=null,V={x:0,y:0,z:1},tool='move',pen='ink',size=4,stick=STICKY[0],hist=[];
+let editMode='true';try{const t=document.createElement('div');t.contentEditable='plaintext-only';if(t.contentEditable==='plaintext-only')editMode='plaintext-only'}catch(e){}
+const touch=()=>{note.updated=Date.now();save();hint()};
+const hint=()=>{$('#hint').hidden=!!(note.items.length||note.strokes.length)};
+function openNote(id,fresh){note=S.notes.find(n=>n.id===id);if(!note)return;V=Object.assign({x:60,y:40,z:1},note.view);hist=[];
+ $('#v-editor').hidden=false;$('#top').hidden=true;
+ const c=S.classes.find(x=>x.id===note.classId);$('#edClass').textContent=c?c.emoji+' '+c.name+'  /':'';
+ $('#edTitle').value=note.title;setTool(fresh?'text':'move');renderItems();renderInk();applyView();hint();updUndo();
+ if(fresh)setTimeout(()=>$('#edTitle').focus(),50)}
+function closeNote(){if(!note)return;note.view={...V};save();note=null;$('#v-editor').hidden=true;$('#top').hidden=false;go('classes')}
+$('#edBack').onclick=closeNote;
+$('#edTitle').addEventListener('input',e=>{note.title=e.target.value;touch()});
+$('#edTitle').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+function applyView(){world.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;
+ vp.style.backgroundSize=`${24*V.z}px ${24*V.z}px`;vp.style.backgroundPosition=`${V.x}px ${V.y}px`;$('#zlab').textContent=Math.round(V.z*100)+'%'}
+function zoomAt(cx,cy,f){const nz=Math.min(4,Math.max(.2,V.z*f));V.x=cx-(cx-V.x)*(nz/V.z);V.y=cy-(cy-V.y)*(nz/V.z);V.z=nz;applyView()}
+const center=()=>{const r=vp.getBoundingClientRect();return[r.width/2,r.height/2]};
+$('#zin').onclick=()=>{zoomAt(...center(),1.2);note.view={...V};save()};
+$('#zout').onclick=()=>{zoomAt(...center(),1/1.2);note.view={...V};save()};
+$('#zlab').onclick=()=>{zoomAt(...center(),1/V.z);note.view={...V};save()};
+const toWorld=(cx,cy)=>{const r=vp.getBoundingClientRect();return{x:(cx-r.left-V.x)/V.z,y:(cy-r.top-V.y)/V.z}};
+
+/* history */
+function pushHist(){hist.push(JSON.stringify({i:note.items,s:note.strokes}));if(hist.length>80)hist.shift();updUndo()}
+function updUndo(){$('#undo').disabled=!hist.length}
+function undo(){if(!hist.length)return;const d=JSON.parse(hist.pop());note.items=d.i;note.strokes=d.s;renderItems();renderInk();touch();updUndo()}
+$('#undo').onclick=undo;
+
+/* tools */
+const ICON={
+ move:'<path d="M10 2v16M2 10h16M10 2l-3 3M10 2l3 3M10 18l-3-3M10 18l3-3M2 10l3-3M2 10l3 3M18 10l-3-3M18 10l-3 3"/>',
+ pen:'<path d="M13.5 3.5l3 3L7 16l-4 1 1-4z"/>',
+ erase:'<path d="M8 17h9M4.5 12.5l7-7 4 4-7 7H6z"/>',
+ text:'<path d="M4 5V3h12v2M10 3v14M7 17h6"/>',
+ sticky:'<path d="M4 3h12v9l-5 5H4z"/><path d="M11 17v-5h5"/>'};
+const TOOLS=[['move','Move'],['pen','Pen'],['erase','Eraser'],['text','Text'],['sticky','Sticky']];
+function setTool(t){tool=t;vp.className='vp '+t;renderTools()}
+function renderTools(){
+ $('#tools').replaceChildren(...TOOLS.map(([k,l])=>{const b=h('button',{class:tool===k?'on':null,'aria-pressed':String(tool===k),onclick:()=>setTool(k)});
+  b.innerHTML=`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;b.append(l);return b}));
+ const o=$('#opts');
+ if(tool==='pen'){o.hidden=false;o.replaceChildren(...PENS.map(c=>h('button',{class:pen===c?'on':null,'aria-label':'Pen color',onclick:()=>{pen=c;renderTools()}},h('span',{class:'sw',style:'background:'+(c==='ink'?'var(--ink)':c)}))),h('span',{class:'sep'}),
+  ...SIZES.map(s=>h('button',{class:size===s?'on':null,'aria-label':'Pen size '+s,onclick:()=>{size=s;renderTools()}},h('span',{class:'sz',style:`width:${s+4}px;height:${s+4}px`}))))}
+ else if(tool==='sticky'){o.hidden=false;o.replaceChildren(...STICKY.map(c=>h('button',{class:stick===c?'on':null,'aria-label':'Sticky color',onclick:()=>{stick=c;renderTools()}},h('span',{class:'sw',style:'border-radius:5px;background:'+c}))))}
+ else o.hidden=true}
+
+/* items */
+function renderItems(){itemsEl.replaceChildren(...note.items.map(itemEl))}
+function itemEl(it){
+ const body=h('div',{class:'body','data-ph':it.type==='sticky'?'Sticky note':'Type here',spellcheck:'true'});
+ body.contentEditable=editMode;body.textContent=it.text||'';
+ body.addEventListener('input',()=>{it.text=body.innerText;touch()});
+ const el=h('div',{class:'item '+it.type});
+ body.addEventListener('blur',()=>{if(it.type==='text'&&!(it.text||'').trim()&&note&&note.items.includes(it)){note.items=note.items.filter(i=>i!==it);el.remove();touch()}});
+ const x=h('button',{class:'x','aria-label':'Delete',title:'Delete',onclick:()=>{pushHist();note.items=note.items.filter(i=>i!==it);el.remove();touch()}},'×');
+ const grip=h('div',{class:'grip',title:'Drag to move'},h('span',{class:'dots'}),x);
+ grip.addEventListener('pointerdown',e=>{if(e.target===x)return;e.preventDefault();e.stopPropagation();pushHist();grip.setPointerCapture(e.pointerId);
+  const sx=e.clientX,sy=e.clientY,ox=it.x,oy=it.y;
+  const mv=ev=>{it.x=ox+(ev.clientX-sx)/V.z;it.y=oy+(ev.clientY-sy)/V.z;el.style.left=it.x+'px';el.style.top=it.y+'px'};
+  const up=()=>{grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);touch()};
+  grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up)});
+ el.append(grip,body);el.style.left=it.x+'px';el.style.top=it.y+'px';el.style.width=it.w+'px';
+ if(it.type==='sticky')el.style.background=it.color;
+ el._body=body;return el}
+function addItem(type,w){pushHist();const it={id:uid(),type,x:w.x-(type==='sticky'?90:12),y:w.y-14,w:type==='sticky'?180:260,text:'',color:type==='sticky'?stick:null};
+ note.items.push(it);const el=itemEl(it);itemsEl.append(el);touch();
+ if(document.activeElement)document.activeElement.blur();el._body.focus();vp.addEventListener('click',()=>el._body.focus(),{once:true})}
+
+/* ink */
+function dOf(p){if(p.length<2)return'';let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;d+=`Q${p[i][0]} ${p[i][1]} ${mx} ${my}`}const l=p[p.length-1];return d+`L${l[0]} ${l[1]}`}
+function pathEl(s){const p=document.createElementNS(NS,'path');p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
+ p.setAttribute('stroke-width',s.size);p.style.stroke=s.color==='ink'?'var(--ink)':s.color;p.setAttribute('d',dOf(s.pts));return p}
+function renderInk(){ink.replaceChildren(...note.strokes.map(pathEl))}
+
+/* pointer gestures on the board */
+const ptrs=new Map();let gesture=null,cur=null,curPath=null,last=null,pinch=null,erased=false;
+function eraseAt(w){const r=12/V.z;const n=note.strokes.length;
+ const keep=note.strokes.filter(s=>!s.pts.some(p=>Math.hypot(p[0]-w.x,p[1]-w.y)<r+s.size/2));
+ if(keep.length!==n){if(!erased){pushHist();erased=true}note.strokes=keep;renderInk();touch()}}
+function pinchInfo(){const [a,b]=[...ptrs.values()];const r=vp.getBoundingClientRect();return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top}}
+vp.addEventListener('pointerdown',e=>{
+ if(e.target.closest('.tb'))return;
+ if(e.target.closest('.item')&&tool!=='pen'&&tool!=='erase')return;
+ if(e.button===2)return;
+ if((tool==='text'||tool==='sticky')&&!ptrs.size){e.preventDefault();addItem(tool,toWorld(e.clientX,e.clientY));setTool('move');return}
+ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{vp.setPointerCapture(e.pointerId)}catch(_){}
+ if(ptrs.size===2){if(gesture==='draw'&&cur){note.strokes.pop();curPath.remove();hist.pop();updUndo()}cur=null;gesture='pinch';pinch=pinchInfo();return}
+ if(ptrs.size>2)return;
+ if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur();
+ const w=toWorld(e.clientX,e.clientY);
+ if(tool==='pen'){pushHist();cur={id:uid(),color:pen,size,pts:[[+w.x.toFixed(1),+w.y.toFixed(1)]]};note.strokes.push(cur);curPath=pathEl(cur);ink.append(curPath);gesture='draw'}
+ else if(tool==='erase'){erased=false;gesture='erase';eraseAt(w)}
+ else{gesture='pan';last={x:e.clientX,y:e.clientY};vp.classList.add('panning')}
+});
+vp.addEventListener('pointermove',e=>{
+ if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(gesture==='pinch'&&ptrs.size===2){const p=pinchInfo();V.x+=p.mx-pinch.mx;V.y+=p.my-pinch.my;zoomAt(p.mx,p.my,p.d/pinch.d);pinch=p}
+ else if(gesture==='pan'){V.x+=e.clientX-last.x;V.y+=e.clientY-last.y;last={x:e.clientX,y:e.clientY};applyView()}
+ else if(gesture==='draw'&&cur){const w=toWorld(e.clientX,e.clientY),l=cur.pts[cur.pts.length-1];
+  if(Math.hypot(w.x-l[0],w.y-l[1])*V.z>1.5){cur.pts.push([+w.x.toFixed(1),+w.y.toFixed(1)]);curPath.setAttribute('d',dOf(cur.pts))}}
+ else if(gesture==='erase')eraseAt(toWorld(e.clientX,e.clientY));
+});
+function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+ if(gesture==='draw'&&cur){if(cur.pts.length===1){const p=cur.pts[0];cur.pts.push([p[0]+.1,p[1]+.1]);curPath.setAttribute('d',dOf(cur.pts))}cur=null;touch()}
+ if(gesture==='pinch'&&ptrs.size<2)gesture=ptrs.size?'done':null;
+ if(!ptrs.size){if(gesture==='pan'||gesture==='pinch'||gesture==='done'){note.view={...V};save()}gesture=null;vp.classList.remove('panning')}}
+vp.addEventListener('pointerup',endPtr);vp.addEventListener('pointercancel',endPtr);
+vp.addEventListener('wheel',e=>{if(!note)return;e.preventDefault();const r=vp.getBoundingClientRect();
+ if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.01));else{V.x-=e.deltaX;V.y-=e.deltaY;applyView()}
+ clearTimeout(vp._wt);vp._wt=setTimeout(()=>{if(note){note.view={...V};save()}},300)},{passive:false});
+
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('#modal').hidden){closeModal();return}
+ if(!note)return;const t=e.target;const typing=t.isContentEditable||t.tagName==='INPUT';
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();undo();return}
+ if(typing){if(e.key==='Escape')t.blur();return}
+ const m={v:'move',p:'pen',e:'erase',t:'text',s:'sticky'}[e.key.toLowerCase()];if(m&&!e.ctrlKey&&!e.metaKey)setTool(m);
+ if(e.key==='Escape')closeNote()});
+window.addEventListener('pagehide',()=>{if(note){note.view={...V};dirty=true}flush()});
+
+applyTheme();go('welcome');
+}
+</script>
+</body>
+</html>
